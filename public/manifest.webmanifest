@@ -1,0 +1,15 @@
+{
+  "name": "Earthy — See closer. Act locally. Grow further.",
+  "short_name": "Earthy",
+  "description": "Explore your surroundings, join local community missions and build an Impact Passport.",
+  "start_url": "/explore",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#EAF4FF",
+  "theme_color": "#2F8CFF",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

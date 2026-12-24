@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4CA3FF"/>
+      <stop offset="1" stop-color="#2478EA"/>
+    </linearGradient>
+    <pattern id="check" width="128" height="128" patternUnits="userSpaceOnUse">
+      <rect width="64" height="64" x="0" y="0" fill="#ffffff" opacity=".10"/>
+      <rect width="64" height="64" x="64" y="64" fill="#ffffff" opacity=".10"/>
+    </pattern>
+    <clipPath id="round"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <rect width="512" height="512" fill="url(#check)"/>
+  </g>
+  <!-- mascot pin -->
+  <path d="M256 96c-66 0-118 50-118 114 0 78 92 166 110 182a12 12 0 0 0 16 0c18-16 110-104 110-182 0-64-52-114-118-114z" fill="#ffffff" stroke="#1B2A4A" stroke-width="22" stroke-linejoin="round"/>
+  <!-- sprout -->
+  <path d="M256 104c-2-26-20-44-48-48 0 28 18 48 48 48z" fill="#32D26B" stroke="#1B2A4A" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M256 104c2-26 20-44 48-48 0 28-18 48-48 48z" fill="#32D26B" stroke="#1B2A4A" stroke-width="14" stroke-linejoin="round"/>
+  <!-- eyes -->
+  <ellipse cx="228" cy="206" rx="18" ry="24" fill="#1B2A4A"/>
+  <ellipse cx="286" cy="206" rx="18" ry="24" fill="#1B2A4A"/>
+  <circle cx="234" cy="196" r="6" fill="#ffffff"/>
+  <circle cx="292" cy="196" r="6" fill="#ffffff"/>
+  <!-- smile -->
+  <path d="M236 246c12 14 28 14 40 0" fill="none" stroke="#1B2A4A" stroke-width="14" stroke-linecap="round"/>
+  <!-- little feet -->
+  <path d="M196 350c-22 6-34 22-30 38 22 4 44-6 54-24z" fill="#FFD23F" stroke="#1B2A4A" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M316 350c22 6 34 22 30 38-22 4-44-6-54-24z" fill="#FFD23F" stroke="#1B2A4A" stroke-width="14" stroke-linejoin="round"/>
+</svg>
