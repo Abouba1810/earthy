@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Map as MapIcon, Satellite } from "lucide-react";
 import "leaflet/dist/leaflet.css";
-import type { Map as LeafletMap, Marker as LeafletMarker } from "leaflet";
+import type { Map as LeafletMap, Marker as LeafletMarker, LayerGroup } from "leaflet";
+import { useApp } from "@/context/AppContext";
 
 export type MapItem = {
   id: string;
@@ -20,17 +22,31 @@ type Props = {
   focus?: [number, number] | null;
 };
 
+type LayerKind = "street" | "satellite";
+
 const DEFAULT_CENTER: [number, number] = [48.8566, 2.3522];
 
+// Free tile sources, no API key needed.
+const STREET_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const STREET_ATTR = "&copy; OpenStreetMap contributors";
+const SATELLITE_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const SATELLITE_LABELS_URL = "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
+const SATELLITE_ATTR = "Tiles &copy; Esri, Maxar, Earthstar Geographics";
+
 export default function ExploreMap({ center, markers, onSelect, focus }: Props) {
+  const { t } = useApp();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
-  const layerRef = useRef<import("leaflet").LayerGroup | null>(null);
+  const layerRef = useRef<LayerGroup | null>(null);
+  const tileLayersRef = useRef<Record<LayerKind, LayerGroup> | null>(null);
   const markerMap = useRef<Map<string, LeafletMarker>>(new Map());
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const focusRef = useRef(focus);
   focusRef.current = focus;
+  const [kind, setKind] = useState<LayerKind>("street");
+  const kindRef = useRef<LayerKind>(kind);
+  kindRef.current = kind;
 
   useEffect(() => {
     let cancelled = false;
@@ -41,12 +57,17 @@ export default function ExploreMap({ center, markers, onSelect, focus }: Props) 
         center ?? DEFAULT_CENTER,
         14
       );
-      // Free OpenStreetMap tiles: no API key needed. A soft filter in globals.css
-      // keeps the casual, pastel look.
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: "&copy; OpenStreetMap contributors",
-      }).addTo(map);
+
+      const street = L.layerGroup([
+        L.tileLayer(STREET_URL, { maxZoom: 19, attribution: STREET_ATTR, className: "earthy-tile-street" }),
+      ]);
+      const satellite = L.layerGroup([
+        L.tileLayer(SATELLITE_URL, { maxZoom: 19, maxNativeZoom: 19, attribution: SATELLITE_ATTR }),
+        L.tileLayer(SATELLITE_LABELS_URL, { maxZoom: 19, maxNativeZoom: 19 }),
+      ]);
+      tileLayersRef.current = { street, satellite };
+      (kindRef.current === "satellite" ? satellite : street).addTo(map);
+
       L.control.zoom({ position: "bottomright" }).addTo(map);
       layerRef.current = L.layerGroup().addTo(map);
       mapRef.current = map;
@@ -57,9 +78,21 @@ export default function ExploreMap({ center, markers, onSelect, focus }: Props) 
       cancelled = true;
       mapRef.current?.remove();
       mapRef.current = null;
+      tileLayersRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Switch between street map and satellite imagery.
+  useEffect(() => {
+    const layers = tileLayersRef.current;
+    const map = mapRef.current;
+    if (!layers || !map) return;
+    const next = kind === "satellite" ? layers.satellite : layers.street;
+    const prev = kind === "satellite" ? layers.street : layers.satellite;
+    if (map.hasLayer(prev)) map.removeLayer(prev);
+    if (!map.hasLayer(next)) next.addTo(map);
+  }, [kind]);
 
   async function renderMarkers(L?: typeof import("leaflet")) {
     const lib = L ?? (await import("leaflet"));
@@ -92,5 +125,37 @@ export default function ExploreMap({ center, markers, onSelect, focus }: Props) 
     if (focus && mapRef.current) mapRef.current.flyTo(focus, Math.max(mapRef.current.getZoom(), 15));
   }, [focus]);
 
-  return <div ref={containerRef} className="h-full w-full" role="application" aria-label="Carte Earthy" />;
+  const options: { value: LayerKind; label: string; Icon: typeof MapIcon }[] = [
+    { value: "street", label: t("mapStreet"), Icon: MapIcon },
+    { value: "satellite", label: t("mapSatellite"), Icon: Satellite },
+  ];
+
+  return (
+    <div className="relative h-full w-full">
+      <div ref={containerRef} className="h-full w-full" role="application" aria-label="Carte Earthy" />
+      <div
+        role="group"
+        aria-label={t("mapLayer")}
+        className="absolute start-4 top-1/2 z-[500] flex -translate-y-1/2 flex-col gap-1 rounded-2xl border-[3px] border-ink bg-surface p-1 shadow-toy-sm"
+      >
+        {options.map(({ value, label, Icon }) => {
+          const active = kind === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setKind(value)}
+              className={`flex min-h-[40px] w-[74px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-extrabold leading-none transition-colors ${
+                active ? "bg-accent text-white" : "text-ink hover:bg-canvas"
+              }`}
+            >
+              <Icon className="h-4 w-4" aria-hidden />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

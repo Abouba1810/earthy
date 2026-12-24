@@ -2,7 +2,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { supabaseBrowser } from "@/lib/supabase/client";
 import { isRtl, translate, type TranslationKey } from "@/i18n/dictionaries";
 import type { Language, Profile } from "@/types";
 
@@ -53,6 +52,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [lang]);
 
   const loadProfile = useCallback(async (userId: string) => {
+    const { supabaseBrowser } = await import("@/lib/supabase/client");
     const { data } = await supabaseBrowser.from("profiles").select("*").eq("id", userId).maybeSingle();
     let prof = (data as Profile | null) ?? null;
     if (!prof) {
@@ -79,20 +79,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    supabaseBrowser.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setAuthLoading(false);
-      if (data.session?.user) loadProfile(data.session.user.id);
-    });
-    const { data: sub } = supabaseBrowser.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      if (s?.user) loadProfile(s.user.id);
-      else setProfile(null);
-    });
+    let unsubscribe: (() => void) | null = null;
+    (async () => {
+      try {
+        // Lazy import keeps the Supabase library out of the first page bundle.
+        const { supabaseBrowser } = await import("@/lib/supabase/client");
+        const { data } = await supabaseBrowser.auth.getSession();
+        if (!active) return;
+        setSession(data.session);
+        setAuthLoading(false);
+        if (data.session?.user) loadProfile(data.session.user.id);
+        const { data: sub } = supabaseBrowser.auth.onAuthStateChange((_event, s) => {
+          setSession(s);
+          if (s?.user) loadProfile(s.user.id);
+          else setProfile(null);
+        });
+        unsubscribe = () => sub.subscription.unsubscribe();
+        if (!active) unsubscribe();
+      } catch {
+        if (active) setAuthLoading(false);
+      }
+    })();
     return () => {
       active = false;
-      sub.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, [loadProfile]);
 
@@ -101,6 +111,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [session, loadProfile]);
 
   const signOut = useCallback(async () => {
+    const { supabaseBrowser } = await import("@/lib/supabase/client");
     await supabaseBrowser.auth.signOut();
     setProfile(null);
     setSession(null);

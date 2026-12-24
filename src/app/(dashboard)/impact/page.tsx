@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Award, CheckCircle2, ChevronRight, FileText, Sparkles } from "lucide-react";
+import { Award, Building2, CheckCircle2, ChevronRight, FileText, Sparkles } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/Button";
@@ -233,6 +233,21 @@ export default function ImpactPage() {
           <CertificatePreview key={c.id} certificate={c} />
         ))}
       </section>
+
+      {/* Organization space (NGO, trainers, workshop and event hosts) */}
+      <Link
+        href="/organizations/dashboard"
+        className="card-toy flex items-center gap-3 p-4 transition-all hover:bg-sun/20 active:translate-y-[3px] active:shadow-none"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-mint/20">
+          <Building2 className="h-5 w-5 text-mint" aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-base font-bold text-ink">{t("orgSpaceOpen")}</span>
+          <span className="mt-0.5 block text-xs font-semibold leading-snug text-ink/70">{t("orgSpaceDesc")}</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-ink/60 rtl:rotate-180" aria-hidden />
+      </Link>
 
       {/* Opportunities */}
       <section className="space-y-2">

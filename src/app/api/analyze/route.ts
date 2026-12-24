@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAuthContext, rateLimit } from "@/lib/supabase/server";
 import { AnalyzeRequestSchema, decodeImage, jsonError } from "@/lib/validation/schemas";
-import { analyzeImage } from "@/lib/ai/gemini";
+import { analyzeImage } from "@/lib/ai/openrouter";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
 export async function POST(req: Request) {
   const auth = await getAuthContext(req);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthContext, supabaseAdmin } from "@/lib/supabase/server";
 import { CreateQuestSchema, jsonError } from "@/lib/validation/schemas";
+import { SYSTEM_ORG_ID } from "@/lib/local-quests/generator";
 
 export const runtime = "nodejs";
 
@@ -12,6 +13,8 @@ export async function GET() {
       "id, organization_id, title, description, instructions, safety_notes, category, location_description, latitude, longitude, start_at, end_at, points_reward, capacity, status, created_at, organization:organizations(id, name, verification_status), quest_skills(skill:skills(id, name, name_en, name_ar)), quest_participants(id)"
     )
     .eq("status", "published")
+    // Local quests belong to a zone: they are served by /api/local-quests only.
+    .neq("organization_id", SYSTEM_ORG_ID)
     .order("created_at", { ascending: false });
   if (error) return jsonError("Failed to load quests", 500);
 

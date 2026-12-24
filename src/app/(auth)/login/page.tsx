@@ -37,7 +37,7 @@ export default function LoginPage() {
           <Link href="/" className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
             <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-[3px] border-ink bg-surface shadow-toy-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/mascot.jpg" alt="" className="h-full w-full scale-125 object-cover" />
+              <img src="/mascot-512.jpg" alt="" width={44} height={44} className="h-full w-full scale-125 object-cover" />
             </span>
             Earthy
           </Link>

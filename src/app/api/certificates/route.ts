@@ -42,11 +42,16 @@ export async function POST(req: Request) {
 
   const admin = supabaseAdmin();
   const summary = await buildImpactSummary(auth.user.id);
-  const { data: profile } = await admin.from("profiles").select("display_name").eq("id", auth.user.id).single();
+  const { data: profile } = await admin.from("profiles").select("display_name, username").eq("id", auth.user.id).single();
+  const meta = (auth.user.user_metadata ?? {}) as Record<string, unknown>;
+  const metaName = typeof meta.display_name === "string" ? meta.display_name.trim() : "";
+  // Always store the full name of the person on the certificate.
+  const fullName = profile?.display_name?.trim() || metaName || profile?.username?.trim() || "";
 
   let organizationId: string | null = null;
   const snapshot: Record<string, unknown> = {
-    display_name: profile?.display_name ?? "",
+    display_name: fullName,
+    username: profile?.username ?? "",
     issuer: "Earthy",
   };
 

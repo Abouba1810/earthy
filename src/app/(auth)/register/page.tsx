@@ -2,19 +2,33 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Building2, Compass } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { apiFetch } from "@/lib/api";
 import { useApp } from "@/context/AppContext";
 import { Button } from "@/components/ui/Button";
 import { LANGUAGES } from "@/i18n/dictionaries";
 import type { Language } from "@/types";
 
+type AccountType = "explorer" | "organization";
+
+const ORG_CATEGORIES = ["ngo", "training", "workshop", "event", "community", "environment", "education", "culture", "other"] as const;
+
 export default function RegisterPage() {
   const { t, lang, setLang, toast } = useApp();
   const router = useRouter();
+  const [accountType, setAccountType] = useState<AccountType>("explorer");
+  const [orgName, setOrgName] = useState("");
+  const [orgCategory, setOrgCategory] = useState<string>("ngo");
   const [form, setForm] = useState({ display_name: "", username: "", email: "", password: "", language: lang, is_minor: false, terms: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // The landing page links here with ?type=org for NGO, trainer and event-host accounts.
+  useEffect(() => {
+    if (window.location.search.includes("type=org")) setAccountType("organization");
+  }, []);
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -29,6 +43,10 @@ export default function RegisterPage() {
     }
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(form.username)) {
       setError(t("usernameInvalid"));
+      return;
+    }
+    if (accountType === "organization" && orgName.trim().length < 2) {
+      setError(t("orgNameRequired"));
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
@@ -48,7 +66,11 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, language: form.language }),
+        body: JSON.stringify({
+          ...form,
+          is_minor: accountType === "organization" ? false : form.is_minor,
+          language: form.language,
+        }),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -66,6 +88,18 @@ export default function RegisterPage() {
         return;
       }
       setLang(form.language as Language);
+      if (accountType === "organization") {
+        // Create the organization right away; if it fails, the dashboard still shows the creation form.
+        try {
+          await apiFetch("/api/organizations", {
+            method: "POST",
+            body: JSON.stringify({ name: orgName.trim(), description: "", category: orgCategory }),
+          });
+        } catch {}
+        toast(t("orgDashboard"), "success");
+        router.replace("/organizations/dashboard");
+        return;
+      }
       toast(t("continue"), "success");
       router.replace("/explore");
     } catch {
@@ -81,7 +115,7 @@ export default function RegisterPage() {
         <Link href="/" className="mb-6 flex items-center gap-2 font-display text-lg font-semibold text-ink">
           <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-[3px] border-ink bg-surface shadow-toy-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/mascot.jpg" alt="" className="h-full w-full scale-125 object-cover" />
+            <img src="/mascot-512.jpg" alt="" width={44} height={44} className="h-full w-full scale-125 object-cover" />
           </span>
           Earthy
         </Link>
@@ -89,6 +123,55 @@ export default function RegisterPage() {
         <p className="mt-1 text-sm text-secondary">{t("tagline")}</p>
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+          <fieldset>
+            <legend className="mb-1 block text-xs font-medium text-secondary">{t("accountType")}</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { key: "explorer", label: t("accountExplorer"), desc: t("accountExplorerDesc"), icon: Compass, bg: "bg-sky/15", color: "text-sky" },
+                  { key: "organization", label: t("accountOrg"), desc: t("accountOrgDesc"), icon: Building2, bg: "bg-mint/20", color: "text-mint" },
+                ] as const
+              ).map(({ key, label, desc, icon: Icon, bg, color }) => {
+                const on = accountType === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setAccountType(key)}
+                    className={`rounded-2xl border-[3px] p-3 text-start transition-all ${
+                      on ? "border-ink bg-sun/60 shadow-toy-sm" : "border-ink/15 bg-surface hover:border-ink/40"
+                    }`}
+                  >
+                    <span className={`mb-1.5 flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink ${bg}`}>
+                      <Icon className={`h-4 w-4 ${color}`} aria-hidden />
+                    </span>
+                    <span className="block font-display text-sm font-bold text-ink">{label}</span>
+                    <span className="mt-0.5 block text-[11px] font-semibold leading-snug text-ink/65">{desc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {accountType === "organization" && (
+            <div className="space-y-3 rounded-2xl border-[3px] border-ink bg-surface p-3 shadow-toy-sm">
+              <p className="text-xs font-semibold leading-relaxed text-ink/70">{t("orgAccountFieldsHint")}</p>
+              <Field label={t("orgName")}>
+                <input required value={orgName} onChange={(e) => setOrgName(e.target.value)} className={inputCls} />
+              </Field>
+              <Field label={t("orgCategory")}>
+                <select value={orgCategory} onChange={(e) => setOrgCategory(e.target.value)} className={inputCls}>
+                  {ORG_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {t(`orgCat_${c}` as "orgCat_other")}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          )}
+
           <Field label={t("displayName")}>
             <input required value={form.display_name} onChange={(e) => update("display_name", e.target.value)} className={inputCls} />
           </Field>
@@ -111,10 +194,12 @@ export default function RegisterPage() {
             </select>
           </Field>
 
-          <label className="flex items-start gap-3 rounded-2xl border-2 border-ink/15 bg-surface p-3 text-sm font-semibold text-ink">
-            <input type="checkbox" checked={form.is_minor} onChange={(e) => update("is_minor", e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent" />
-            <span>{t("minorLabel")}</span>
-          </label>
+          {accountType === "explorer" && (
+            <label className="flex items-start gap-3 rounded-2xl border-2 border-ink/15 bg-surface p-3 text-sm font-semibold text-ink">
+              <input type="checkbox" checked={form.is_minor} onChange={(e) => update("is_minor", e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent" />
+              <span>{t("minorLabel")}</span>
+            </label>
+          )}
           <label className="flex items-start gap-3 text-sm text-secondary">
             <input type="checkbox" checked={form.terms} onChange={(e) => update("terms", e.target.checked)} className="mt-0.5 h-4 w-4 accent-accent" />
             <span>

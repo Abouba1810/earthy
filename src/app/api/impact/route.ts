@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const userId = auth.user.id;
   const now = Date.now();
 
-  const [summary, subsRes, certsRes, oppsRes, appsRes] = await Promise.all([
+  const [summary, subsRes, certsRes, oppsRes, appsRes, profileRes] = await Promise.all([
     buildImpactSummary(userId),
     admin
       .from("quest_submissions")
@@ -38,6 +38,7 @@ export async function GET(req: Request) {
       .eq("status", "published")
       .order("created_at", { ascending: false }),
     admin.from("opportunity_applications").select("opportunity_id, status").eq("user_id", userId),
+    admin.from("profiles").select("display_name, username").eq("id", userId).maybeSingle(),
   ]);
 
   if (subsRes.error) return jsonError("Failed to load submissions", 500);
@@ -65,10 +66,20 @@ export async function GET(req: Request) {
       };
     });
 
+  // Old certificates may have no name saved: fill it with the full name of the profile.
+  const profile = profileRes.data as { display_name: string | null; username: string | null } | null;
+  const fullName = profile?.display_name?.trim() || profile?.username?.trim() || "";
+  const certificates = ((certsRes.data ?? []) as { snapshot: Record<string, unknown> | null }[]).map((c) => {
+    const snap = c.snapshot ?? {};
+    const hasName = typeof snap.display_name === "string" && snap.display_name.trim().length > 0;
+    if (hasName || !fullName) return c;
+    return { ...c, snapshot: { ...snap, display_name: fullName, username: snap.username ?? profile?.username ?? "" } };
+  });
+
   return NextResponse.json({
     impact: summary,
     submissions: subsRes.data ?? [],
-    certificates: certsRes.data ?? [],
+    certificates,
     opportunities,
   });
 }

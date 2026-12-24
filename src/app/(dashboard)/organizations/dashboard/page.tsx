@@ -209,11 +209,12 @@ export default function OrganizationDashboardPage() {
           <p className="text-xs text-secondary">{t("orgVerifiedNote")}</p>
           <input required placeholder={t("orgName")} value={orgForm.name} onChange={(e) => setOrgForm({ ...orgForm, name: e.target.value })} className={input} />
           <textarea placeholder={t("orgDescription")} value={orgForm.description} onChange={(e) => setOrgForm({ ...orgForm, description: e.target.value })} className="w-full rounded-xl border border-hairline bg-surface p-3 text-sm" rows={3} />
-          <select value={orgForm.category} onChange={(e) => setOrgForm({ ...orgForm, category: e.target.value })} className={input}>
-            <option value="community">community</option>
-            <option value="environment">environment</option>
-            <option value="education">education</option>
-            <option value="culture">culture</option>
+          <select value={orgForm.category} onChange={(e) => setOrgForm({ ...orgForm, category: e.target.value })} className={input} aria-label={t("orgCategory")}>
+            {["ngo", "training", "workshop", "event", "community", "environment", "education", "culture", "other"].map((c) => (
+              <option key={c} value={c}>
+                {t(`orgCat_${c}` as "orgCat_other")}
+              </option>
+            ))}
           </select>
           <Button type="submit" loading={busy} className="w-full">
             <Plus className="h-4 w-4" aria-hidden />

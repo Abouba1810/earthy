@@ -7,6 +7,7 @@ import { levelFor } from "@/lib/permissions/roles";
 
 type Snapshot = {
   display_name?: string;
+  username?: string;
   missions?: { quest_title: string; organization_name: string; validated_at: string; points: number }[];
   skills?: string[];
   organization_name?: string | null;
@@ -178,7 +179,8 @@ export async function buildCertificatePdf(cert: Certificate, verifyUrl: string):
   const H = doc.internal.pageSize.getHeight(); // 595
   const code = cert.certificate_code;
   const issued = new Date(cert.issued_at).toLocaleDateString("fr-FR");
-  const name = snap.display_name?.trim() || "-";
+  // Full name of the person; fall back to the username only if the name is empty.
+  const name = snap.display_name?.trim() || snap.username?.trim() || "-";
 
   // --- Background with a light grid and a double rounded frame (sticker look).
   doc.setFillColor(...BG);

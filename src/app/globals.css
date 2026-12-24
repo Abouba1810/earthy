@@ -75,8 +75,9 @@ html[lang="ar"] h2 {
   background: #dcecff;
 }
 
-.leaflet-tile-pane {
-  filter: saturate(1.25) contrast(1.04) brightness(1.02);
+/* Soft filter only on the street tiles: satellite imagery keeps natural colours. */
+.earthy-tile-street {
+  filter: saturate(1.2) contrast(1.03) brightness(1.02);
 }
 
 /* Leaflet pins: chunky game-style markers. */
@@ -119,6 +120,21 @@ html[lang="ar"] h2 {
 
 .mascot-bob {
   animation: earthy-bob 3.2s ease-in-out infinite;
+}
+
+@keyframes earthy-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-in {
+  animation: earthy-toast-in 0.2s ease-out;
 }
 
 .perspective {

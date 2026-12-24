@@ -43,7 +43,7 @@ function distanceKm(a: [number, number], b: [number, number]) {
 }
 
 export default function ExplorePage() {
-  const { t, profile, toast } = useApp();
+  const { t, lang, profile, toast } = useApp();
   const [discoveries, setDiscoveries] = useState<PublicDiscovery[]>([]);
   const [quests, setQuests] = useState<Quest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,6 +52,7 @@ export default function ExplorePage() {
   const [selectedDiscovery, setSelectedDiscovery] = useState<PublicDiscovery | null>(null);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [pos, setPos] = useState<[number, number] | null>(null);
+  const [localQuests, setLocalQuests] = useState<Quest[]>([]);
   const [focus, setFocus] = useState<[number, number] | null>(null);
   const [adding, setAdding] = useState(false);
   const [locationNote, setLocationNote] = useState(false);
@@ -95,6 +96,29 @@ export default function ExplorePage() {
     );
   }, []);
 
+  // Local quests for the zone of the user (river, park, trees, beach around).
+  useEffect(() => {
+    if (!pos) return;
+    let cancelled = false;
+    const [lat, lon] = pos;
+    apiFetch<{ quests: Quest[] }>(`/api/local-quests?lat=${lat}&lon=${lon}&lang=${lang}`)
+      .then((res) => {
+        if (!cancelled) setLocalQuests(res.quests ?? []);
+      })
+      .catch(() => {
+        /* Keep the organization quests only. */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pos, lang]);
+
+  // Organization quests + local quests of the zone, without duplicates.
+  const allQuests = useMemo(() => {
+    const seen = new Set(quests.map((q) => q.id));
+    return [...quests, ...localQuests.filter((q) => !seen.has(q.id))];
+  }, [quests, localQuests]);
+
   function locateMe() {
     if (!("geolocation" in navigator)) {
       setLocationNote(true);
@@ -113,14 +137,14 @@ export default function ExplorePage() {
 
   // Quests available to the user, nearest first when the position is known.
   const questsSorted = useMemo(() => {
-    if (!pos) return quests.map((q) => ({ quest: q, distance: null as number | null }));
-    return quests
+    if (!pos) return allQuests.map((q) => ({ quest: q, distance: null as number | null }));
+    return allQuests
       .map((q) => ({
         quest: q,
         distance: typeof q.latitude === "number" && typeof q.longitude === "number" ? distanceKm(pos, [q.latitude, q.longitude]) : null,
       }))
       .sort((a, b) => (a.distance ?? Number.POSITIVE_INFINITY) - (b.distance ?? Number.POSITIVE_INFINITY));
-  }, [quests, pos]);
+  }, [allQuests, pos]);
 
   const filtered = useMemo(
     () => (selectedCats.length ? discoveries.filter((d) => selectedCats.includes(d.category)) : discoveries),
@@ -134,13 +158,13 @@ export default function ExplorePage() {
         items.push({ id: d.id, lat: d.lat, lon: d.lon, kind: "discovery", label: d.title, color: CAT_COLORS[d.category] });
       }
     }
-    for (const q of quests) {
+    for (const q of allQuests) {
       if (typeof q.latitude === "number" && typeof q.longitude === "number") {
         items.push({ id: q.id, lat: q.latitude, lon: q.longitude, kind: "quest", label: q.title, color: "#FFD23F" });
       }
     }
     return items;
-  }, [filtered, quests]);
+  }, [filtered, allQuests]);
 
   function onSelectMarker(id: string, kind: "discovery" | "quest") {
     if (kind === "discovery") {

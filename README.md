@@ -2,7 +2,7 @@
 
 See closer. Act locally. Grow further.
 
-Plateforme d'exploration du monde réel : carte, capture photo + analyse IA (Gemini), cartes de découverte, quêtes communautaires, validation par les organisations, Impact Passport et relevés PDF vérifiables.
+Plateforme d'exploration du monde réel : carte (plan OpenStreetMap + satellite Esri), capture photo + analyse IA (OpenRouter), cartes de découverte, quêtes communautaires, validation par les organisations, Impact Passport et relevés PDF vérifiables.
 
 ## 1. Installation
 
@@ -12,13 +12,14 @@ npm install
 
 Le fichier `.env.local` est déjà configuré avec le projet Supabase **Earthy** (`qapiwwffghxfcagptbof`).
 
-Pour activer la vraie analyse IA, ajoute une clé Gemini dans `.env.local` :
+L'analyse IA passe par OpenRouter avec des modèles gratuits qui acceptent les images. Ajoute la clé dans `.env.local` (et dans les variables d'environnement Vercel) :
 
 ```env
-GEMINI_API_KEY=...
+OPENROUTER_API_KEY=...
+OPENROUTER_MODEL=google/gemma-4-31b-it:free
 ```
 
-Sans clé, `/api/analyze` retourne une analyse de secours à faible confiance (libellée comme incertaine) pour que le parcours reste démontrable.
+`OPENROUTER_MODEL` est facultatif. Si le modèle choisi est indisponible, l'application essaie les autres modèles gratuits de la liste. Sans résultat, `/api/analyze` retourne une analyse de secours à faible confiance (libellée comme incertaine) pour que le parcours reste démontrable.
 
 ## 2. Base de données Supabase
 
@@ -46,7 +47,7 @@ Ouvrir http://127.0.0.1:3000.
 ## 4. Parcours de démonstration
 
 1. **Créer un compte** (`/register`) puis choisir la langue (FR / EN / AR).
-2. **Explore** (`/explore`) : carte Leaflet, filtres, position facultative, bouton central de capture.
+2. **Explore** (`/explore`) : carte Leaflet (plan OpenStreetMap ou satellite Esri), filtres, position facultative, bouton central de capture. Quand la position est connue, des quêtes locales sont générées pour la zone (cours d'eau, parc, bois, plage et ville les plus proches via OpenStreetMap, sans clé) sous l'organisation « Earthy Local ». Elles sont créées une fois par zone et par langue, puis réutilisées. Les soumissions correspondantes arrivent dans la file de validation des admins et modérateurs.
 3. **Capturer** : photo ou import → analyse IA → carte Earthy (recto/verso) → enregistrée dans le journal.
 4. **Journal** (`/journal`) : grille/chronologie, recherche, filtres, retournement de carte, archivage, suppression, synchronisation hors-ligne.
 5. **Quête** : ouvrir une quête, « Participer », envoyer une preuve.
@@ -57,7 +58,7 @@ Ouvrir http://127.0.0.1:3000.
 
 ## 5. Sécurité et confidentialité
 
-- Clés secrètes uniquement côté serveur (`SUPABASE_SECRET_KEY`, `GEMINI_API_KEY`).
+- Clés secrètes uniquement côté serveur (`SUPABASE_SECRET_KEY`, `OPENROUTER_API_KEY`).
 - RLS activée sur toutes les tables. Les écritures sensibles (points, validation, certificats) passent par l'API serveur.
 - Points : insertion unique par soumission (`impact_reward_once`), transactions en lecture seule côté client.
 - Validation d'une soumission : membre de l'organisation, modérateur ou admin uniquement ; un état final (`approved`/`rejected`) n'est plus modifiable.
