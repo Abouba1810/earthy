@@ -1,15 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito, Fredoka, IBM_Plex_Sans_Arabic } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AppProvider } from "@/context/AppContext";
 import { Toast } from "@/components/ui/Toast";
 import { PwaRegister } from "@/components/PwaRegister";
 
-const nunito = Nunito({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800", "900"], variable: "--font-sans", display: "swap" });
-const fredoka = Fredoka({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-display", display: "swap" });
-const plexAr = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
-  weight: ["400", "500", "600", "700"],
+const nunito = localFont({
+  src: [{ path: "../fonts/nunito-latin.woff2", weight: "400 900", style: "normal" }],
+  variable: "--font-sans",
+  display: "swap",
+});
+const fredoka = localFont({
+  src: [{ path: "../fonts/fredoka-latin.woff2", weight: "400 700", style: "normal" }],
+  variable: "--font-display",
+  display: "swap",
+});
+const plexAr = localFont({
+  src: [
+    { path: "../fonts/plex-arabic-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/plex-arabic-500.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/plex-arabic-600.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/plex-arabic-700.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-arabic",
   display: "swap",
 });
